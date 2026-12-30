@@ -3401,28 +3401,10 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     var list = rankings(game);
     if (!list.length) return "";
 
-    var lines = [
-      "Game " + game.number + " scores. Target " + game.target + ", " +
-        plural(game.rounds.length, "round") + " played."
-    ];
-
-    list.forEach(function (p) {
-      var line = p.rank + ". " + p.name + ", " + p.score + " points";
-      if (p.score >= game.target) {
-        line += ", out at the target";
-      } else {
-        var drops = safeDropsLeft(p.score, game.target);
-        line += drops > 0 ? ", " + plural(drops, "safe drop") + " left" : ", no safe drops left";
-      }
-      lines.push(line + ".");
-    });
-
-    if (list.length > 1 && list[0].score === list[1].score) {
-      lines.push("The lead is shared.");
-    } else {
-      lines.push(list[0].name + " leads.");
-    }
-    return lines.join(" ");
+    // Names and scores only, in rank order, so the read-out stays short.
+    return list.map(function (p) {
+      return p.name + ", " + p.score + ".";
+    }).join(" ");
   }
 
   function setSpeaking(on) {
