@@ -19,7 +19,7 @@ framework-free, offline-capable, and hosted with GitHub Pages.
 - **Full-screen scoreboard** — player tiles fill the screen, colour-coded by rank (gold leader,
   silver, bronze, red when over target), each showing safe 20-point drops left before the target.
 - **Read scores aloud** — a speaker button on the dashboard and inside the full-screen scoreboard
-  reads each player's name and score in rank order ("Bhavna, 30. Chetan, 50.") using the browser's
+  reads each player's name and score in rank order with a short pause between players ("Bhavna, 30." ... "Chetan, 50.") using the browser's
   built-in voice. No external service, works offline.
 - **Target score** presets (101 / 201 / 301) or a custom value, saved locally. The target is a
   threshold only — the game continues until you finish it.

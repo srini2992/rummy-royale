@@ -3371,13 +3371,19 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       typeof window.SpeechSynthesisUtterance === "function",
     speaking: false,
     utterance: null,
-    timer: null
+    session: null,
+    timer: null,
+    watchdog: null
   };
 
   function clearSpeechTimer() {
     if (speech.timer) {
       clearTimeout(speech.timer);
       speech.timer = null;
+    }
+    if (speech.watchdog) {
+      clearTimeout(speech.watchdog);
+      speech.watchdog = null;
     }
   }
 
@@ -3396,15 +3402,15 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     return voices[0];
   }
 
-  function announceText() {
-    var game = state.current;
-    var list = rankings(game);
-    if (!list.length) return "";
-
-    // Names and scores only, in rank order, so the read-out stays short.
-    return list.map(function (p) {
+  // One spoken line per player: name then score, in rank order.
+  function announceLines() {
+    return rankings(state.current).map(function (p) {
       return p.name + ", " + p.score + ".";
-    }).join(" ");
+    });
+  }
+
+  function announceText() {
+    return announceLines().join(" ");
   }
 
   function setSpeaking(on) {
@@ -3426,6 +3432,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     if (!speech.supported) return;
     clearSpeechTimer();
     speech.utterance = null;
+    speech.session = null;
     try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
     setSpeaking(false);
   }
@@ -3444,52 +3451,63 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       return;
     }
 
-    var text = announceText();
-    if (!text) return;
+    var lines = announceLines();
+    if (!lines.length) return;
 
     try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
 
-    var utterance = new window.SpeechSynthesisUtterance(text);
-    utterance.lang = "en-IN";
-    utterance.rate = 0.95;
-    utterance.pitch = 1;
     var voice = pickVoice();
-    if (voice) {
-      utterance.voice = voice;
-      utterance.lang = voice.lang || utterance.lang;
-    }
+    var session = { index: 0 };
+    var gap = 650;
 
-    speech.utterance = utterance;
-    utterance.onend = function () {
-      if (speech.utterance === utterance) {
-        clearSpeechTimer();
-        speech.utterance = null;
-        setSpeaking(false);
-      }
-    };
-    utterance.onerror = function () {
-      if (speech.utterance === utterance) {
-        clearSpeechTimer();
-        speech.utterance = null;
-        setSpeaking(false);
-      }
-    };
-
-    setSpeaking(true);
-    clearSpeechTimer();
-    speech.timer = setTimeout(function () {
-      if (speech.utterance === utterance) {
-        speech.utterance = null;
-        setSpeaking(false);
-      }
-    }, Math.max(5000, text.length * 90));
-    try {
-      window.speechSynthesis.speak(utterance);
-    } catch (e) {
+    function finish() {
+      if (speech.session !== session) return;
+      clearSpeechTimer();
+      speech.session = null;
       speech.utterance = null;
       setSpeaking(false);
-      toast("This browser cannot read scores aloud.", "warn");
     }
+
+    function speakNext() {
+      if (speech.session !== session) return;
+      if (session.index >= lines.length) {
+        finish();
+        return;
+      }
+      var utterance = new window.SpeechSynthesisUtterance(lines[session.index]);
+      utterance.lang = "en-IN";
+      utterance.rate = 0.95;
+      utterance.pitch = 1;
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang || utterance.lang;
+      }
+      speech.utterance = utterance;
+      utterance.onend = function () {
+        if (speech.session !== session) return;
+        session.index += 1;
+        if (session.index >= lines.length) {
+          finish();
+          return;
+        }
+        // A short silent beat between players so each name stands apart.
+        if (speech.timer) clearTimeout(speech.timer);
+        speech.timer = setTimeout(speakNext, gap);
+      };
+      utterance.onerror = finish;
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        finish();
+        toast("This browser cannot read scores aloud.", "warn");
+      }
+    }
+
+    speech.session = session;
+    setSpeaking(true);
+    clearSpeechTimer();
+    speech.watchdog = setTimeout(finish, Math.max(6000, announceText().length * 110 + lines.length * gap));
+    speakNext();
   }
 
   function renderTarget() {
