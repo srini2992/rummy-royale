@@ -2029,6 +2029,41 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
 
 .score-cell--out { color: var(--muted-2); font-weight: 700; }
 
+
+/* ---------- Read scores aloud --------------------------------------------- */
+
+.scoreboard-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+.lb-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+.announce-btn { flex: none; }
+
+.announce-btn svg { width: 15px; height: 15px; }
+
+.announce-btn.is-speaking {
+  border-color: rgba(47, 227, 196, 0.6);
+  background: rgba(47, 227, 196, 0.16);
+  color: #9bf7dd;
+}
+
+.announce-btn--icon { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; }
+
+.announce-btn--icon svg { width: 16px; height: 16px; }
+
+.announce-btn--icon:hover { background: rgba(47, 227, 196, 0.14); border-color: rgba(47, 227, 196, 0.4); color: #9bf7dd; }
+
+.announce-btn.is-speaking svg { animation: speak-pulse 0.9s ease-in-out infinite; }
+
+@keyframes speak-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.9); }
+}
+
+@media (max-width: 420px) {
+  .scoreboard-actions .announce-btn span { display: none; }
+  .scoreboard-actions .announce-btn { width: 36px; padding: 0; justify-content: center; }
+}
+
 </style>
 </head>
 <body>
@@ -2220,7 +2255,12 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
             <p class="eyebrow">Standings</p>
             <h2 id="lbTitle">Leaderboard</h2>
           </div>
-          <span class="target-chip" id="lbTarget">Target 201</span>
+          <div class="lb-actions">
+            <span class="target-chip" id="lbTarget">Target 201</span>
+            <button class="icon-btn announce-btn announce-btn--icon" id="announceScoresCard" type="button" aria-label="Read the scores aloud" title="Read the scores aloud" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5L6.5 8.5H3v7h3.5L11 19.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+            </button>
+          </div>
         </div>
 
         <div class="alert" id="targetAlert" hidden>
@@ -2353,10 +2393,16 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       <h2 class="scoreboard-title" id="scoreboardTitle">Game #1</h2>
       <p class="scoreboard-meta" id="scoreboardMeta">Target 201 &middot; 0 rounds</p>
     </div>
-    <button class="btn btn-ghost btn-sm" id="closeScoreboard" type="button">
-      Close
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
+    <div class="scoreboard-actions">
+      <button class="btn btn-ghost btn-sm announce-btn" id="announceScores" type="button" aria-label="Read the scores aloud">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5L6.5 8.5H3v7h3.5L11 19.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+        <span id="announceLabel">Read aloud</span>
+      </button>
+      <button class="btn btn-ghost btn-sm" id="closeScoreboard" type="button">
+        Close
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
   </div>
 
   <div class="scoreboard-grid" id="scoreboardGrid"></div>
@@ -2794,6 +2840,9 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     scoreboardMeta: $("scoreboardMeta"),
     scoreboardGrid: $("scoreboardGrid"),
     closeScoreboard: $("closeScoreboard"),
+    announceScores: $("announceScores"),
+    announceScoresCard: $("announceScoresCard"),
+    announceLabel: $("announceLabel"),
     lbTarget: $("lbTarget"),
     targetAlert: $("targetAlert"),
     targetAlertText: $("targetAlertText"),
@@ -3194,6 +3243,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       els.leaderboardEmpty.hidden = false;
       els.targetAlert.hidden = true;
       els.openScoreboard.hidden = true;
+      if (els.announceScoresCard) els.announceScoresCard.hidden = true;
       prevTotals = {};
       return;
     }
@@ -3201,6 +3251,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     els.leaderboard.hidden = false;
     els.leaderboardEmpty.hidden = true;
     els.openScoreboard.hidden = false;
+    if (els.announceScoresCard) els.announceScoresCard.hidden = false;
 
     els.leaderboard.innerHTML = list.map(function (p, index) {
       var leader = p.rank === 1;
@@ -3309,9 +3360,154 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
 
   function closeScoreboard() {
     if (els.scoreboard.hidden) return;
+    stopSpeaking();
     els.scoreboard.hidden = true;
     if (els.modalRoot.hidden) document.body.style.overflow = "";
     try { els.openScoreboard.focus(); } catch (e) { /* ignore */ }
+  }
+
+  var speech = {
+    supported: typeof window !== "undefined" && "speechSynthesis" in window &&
+      typeof window.SpeechSynthesisUtterance === "function",
+    speaking: false,
+    utterance: null,
+    timer: null
+  };
+
+  function clearSpeechTimer() {
+    if (speech.timer) {
+      clearTimeout(speech.timer);
+      speech.timer = null;
+    }
+  }
+
+  function pickVoice() {
+    if (!speech.supported) return null;
+    var voices = [];
+    try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { return null; }
+    if (!voices.length) return null;
+    var i;
+    for (i = 0; i < voices.length; i++) {
+      if (String(voices[i].lang || "").toLowerCase().indexOf("en-in") === 0) return voices[i];
+    }
+    for (i = 0; i < voices.length; i++) {
+      if (String(voices[i].lang || "").toLowerCase().indexOf("en") === 0) return voices[i];
+    }
+    return voices[0];
+  }
+
+  function announceText() {
+    var game = state.current;
+    var list = rankings(game);
+    if (!list.length) return "";
+
+    var lines = [
+      "Game " + game.number + " scores. Target " + game.target + ", " +
+        plural(game.rounds.length, "round") + " played."
+    ];
+
+    list.forEach(function (p) {
+      var line = p.rank + ". " + p.name + ", " + p.score + " points";
+      if (p.score >= game.target) {
+        line += ", out at the target";
+      } else {
+        var drops = safeDropsLeft(p.score, game.target);
+        line += drops > 0 ? ", " + plural(drops, "safe drop") + " left" : ", no safe drops left";
+      }
+      lines.push(line + ".");
+    });
+
+    if (list.length > 1 && list[0].score === list[1].score) {
+      lines.push("The lead is shared.");
+    } else {
+      lines.push(list[0].name + " leads.");
+    }
+    return lines.join(" ");
+  }
+
+  function setSpeaking(on) {
+    speech.speaking = on;
+    [els.announceScores, els.announceScoresCard].forEach(function (btn) {
+      if (!btn) return;
+      btn.classList.toggle("is-speaking", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (els.announceLabel) els.announceLabel.textContent = on ? "Stop" : "Read aloud";
+    if (els.announceScoresCard) {
+      var label = on ? "Stop reading the scores" : "Read the scores aloud";
+      els.announceScoresCard.setAttribute("aria-label", label);
+      els.announceScoresCard.setAttribute("title", label);
+    }
+  }
+
+  function stopSpeaking() {
+    if (!speech.supported) return;
+    clearSpeechTimer();
+    speech.utterance = null;
+    try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    setSpeaking(false);
+  }
+
+  function announceScores() {
+    if (!state.current.players.length) {
+      toast("Add players before reading the scores.", "warn");
+      return;
+    }
+    if (!speech.supported) {
+      toast("This browser cannot read scores aloud.", "warn");
+      return;
+    }
+    if (speech.speaking) {
+      stopSpeaking();
+      return;
+    }
+
+    var text = announceText();
+    if (!text) return;
+
+    try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+
+    var utterance = new window.SpeechSynthesisUtterance(text);
+    utterance.lang = "en-IN";
+    utterance.rate = 0.95;
+    utterance.pitch = 1;
+    var voice = pickVoice();
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang || utterance.lang;
+    }
+
+    speech.utterance = utterance;
+    utterance.onend = function () {
+      if (speech.utterance === utterance) {
+        clearSpeechTimer();
+        speech.utterance = null;
+        setSpeaking(false);
+      }
+    };
+    utterance.onerror = function () {
+      if (speech.utterance === utterance) {
+        clearSpeechTimer();
+        speech.utterance = null;
+        setSpeaking(false);
+      }
+    };
+
+    setSpeaking(true);
+    clearSpeechTimer();
+    speech.timer = setTimeout(function () {
+      if (speech.utterance === utterance) {
+        speech.utterance = null;
+        setSpeaking(false);
+      }
+    }, Math.max(5000, text.length * 90));
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      speech.utterance = null;
+      setSpeaking(false);
+      toast("This browser cannot read scores aloud.", "warn");
+    }
   }
 
   function renderTarget() {
@@ -4144,6 +4340,13 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
   els.exportAllBtn.addEventListener("click", exportAllGames);
   els.heroRules.addEventListener("click", showRules);
   els.openScoreboard.addEventListener("click", openScoreboard);
+  if (els.announceScores) els.announceScores.addEventListener("click", announceScores);
+  if (els.announceScoresCard) els.announceScoresCard.addEventListener("click", announceScores);
+  window.addEventListener("beforeunload", function () {
+    if (speech.supported) {
+      try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    }
+  });
   els.closeScoreboard.addEventListener("click", closeScoreboard);
 
   document.addEventListener("keydown", function (event) {
@@ -4194,6 +4397,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
   // Expose a tiny hook for automated checks without polluting globals otherwise.
   window.__rummyRoyale = {
     getState: function () { return clone(state); },
+    announceText: announceText,
     totals: function () { return totals(state.current); },
     rankings: function () { return rankings(state.current); }
   };
