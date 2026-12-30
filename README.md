@@ -13,6 +13,8 @@ framework-free, offline-capable, and hosted with GitHub Pages.
 - **Edit any past round** (prefilled, recalculates everything, never duplicates a round).
 - **Undo last round**, guarded by a confirmation dialog.
 - **Leaderboard** ranked by lowest total, with crown, progress bars, medals and target flags.
+- **Full-screen scoreboard** — player tiles fill the screen, colour-coded by rank (gold leader,
+  silver, bronze, red when over target), each showing safe 20-point drops left before the target.
 - **Target score** presets (101 / 201 / 301) or a custom value, saved locally. The target is a
   threshold only — the game continues until you finish it.
 - **Multiple game archive** — finishing a game archives players, every round, final totals,
