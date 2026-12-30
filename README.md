@@ -1,0 +1,44 @@
+# Rummy Royale — Indian Rummy Score Tracker
+
+A premium, mobile-friendly score tracker for Indian Rummy nights. Single-file,
+framework-free, offline-capable, and hosted with GitHub Pages.
+
+**Live app:** https://srini2992.github.io/rummy-royale/
+
+## Features
+
+- **2–6 players** with unique names, colour avatars, live totals and round-win counts.
+- **Round scoring** with individual penalty inputs, validation, and cumulative totals.
+- **Zero means a win** — green winner cells, trophy indicators and confetti on save.
+- **Edit any past round** (prefilled, recalculates everything, never duplicates a round).
+- **Undo last round**, guarded by a confirmation dialog.
+- **Leaderboard** ranked by lowest total, with crown, progress bars, medals and target flags.
+- **Target score** presets (101 / 201 / 301) or a custom value, saved locally. The target is a
+  threshold only — the game continues until you finish it.
+- **Multiple game archive** — finishing a game archives players, every round, final totals,
+  rankings, target and completion date. View, resume, export or delete individual games.
+- **Safe resuming** — if an active game has data, it is archived before another game loads.
+- **CSV export** for the current game and for all archived games.
+- **Local Storage persistence** with corruption recovery and a backup of unreadable data.
+- Responsive layout: two-column dashboard on desktop, single column with scrollable tables
+  on mobile. No horizontal page overflow.
+
+## Tech
+
+Plain HTML5, CSS3 and vanilla JavaScript in a single `index.html`. No build step, no backend,
+no frameworks. Data stays in the browser.
+
+## Run locally
+
+Open `index.html`, or serve the folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then visit http://localhost:8000.
+
+## Deploy
+
+The `main` branch root is published directly through GitHub Pages. Push changes to `main`
+and the site republishes automatically.
