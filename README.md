@@ -8,11 +8,14 @@ framework-free, offline-capable, and hosted with GitHub Pages.
 ## Features
 
 - **2–6 players** with unique names, colour avatars, live totals and round-win counts.
-- **Round scoring** with individual penalty inputs, validation, and cumulative totals.
+- **Round scoring** with individual penalty inputs, validation, and cumulative totals. A round score
+  is capped at 80 points per player.
 - **Zero means a win** — green winner cells, trophy indicators and confetti on save.
 - **Edit any past round** (prefilled, recalculates everything, never duplicates a round).
 - **Undo last round**, guarded by a confirmation dialog.
 - **Leaderboard** ranked by lowest total, with crown, progress bars, medals and target flags.
+- **Target rules** — a player who reaches the target is struck through, sits out new rounds, and can
+  re-join at one point above the second-highest score once there are two safe drops (40 points) of room.
 - **Full-screen scoreboard** — player tiles fill the screen, colour-coded by rank (gold leader,
   silver, bronze, red when over target), each showing safe 20-point drops left before the target.
 - **Target score** presets (101 / 201 / 301) or a custom value, saved locally. The target is a

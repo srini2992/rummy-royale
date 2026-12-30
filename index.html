@@ -1931,6 +1931,104 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
   .scoreboard-legend { display: none; }
 }
 
+
+/* ---------- Validation, target-out and re-join ---------------------------- */
+
+.is-struck {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(255, 147, 163, 0.95);
+}
+
+.player-row.is-out-row { border-color: rgba(255, 93, 115, 0.26); background: rgba(255, 93, 115, 0.06); }
+
+.player-sub--out { color: #ffb3be; font-weight: 700; }
+
+.hint--rules { margin-top: 10px; }
+
+.score-error {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 93, 115, 0.4);
+  background: rgba(255, 93, 115, 0.13);
+  color: #ffc6ce;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.score-error[hidden] { display: none; }
+
+.score-item.has-error {
+  border-color: rgba(255, 93, 115, 0.7);
+  background: rgba(255, 93, 115, 0.12);
+}
+
+.score-item--out {
+  border-style: dashed;
+  border-color: rgba(255, 147, 163, 0.34);
+  background: rgba(255, 93, 115, 0.07);
+}
+
+.score-item--out .score-item-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.score-item--out .score-name { max-width: 100%; margin-bottom: 0; }
+
+.score-item--out .rejoin-btn { margin-top: 5px; }
+
+.score-out-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #ffb3be;
+  line-height: 1.35;
+}
+
+.score-out-tag svg { width: 11px; height: 11px; }
+
+.rejoin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 227, 196, 0.5);
+  background: rgba(47, 227, 196, 0.16);
+  color: #9bf7dd;
+  font-family: var(--font-body);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.rejoin-btn svg { width: 9px; height: 9px; }
+
+.rejoin-btn:hover:not(:disabled) { background: rgba(47, 227, 196, 0.3); border-color: rgba(47, 227, 196, 0.8); color: #d8fff4; }
+
+.rejoin-btn:disabled {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted-2);
+  cursor: not-allowed;
+}
+
+.score-cell--out { color: var(--muted-2); font-weight: 700; }
+
 </style>
 </head>
 <body>
@@ -2059,7 +2157,11 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
 
         <p class="hint" style="margin-top:0">Enter penalty points for each player. A score of <strong style="color:#8bf3cf">0</strong> means that player won the round.</p>
 
+        <p class="hint hint--rules">Maximum <strong>80</strong> points per player per round. A player who reaches the target is out, shown struck through, and cannot enter scores until they re-join.</p>
+
         <div class="score-grid" id="scoreGrid"></div>
+
+        <p class="score-error" id="scoreError" role="alert" hidden></p>
 
         <div class="round-locked" id="roundLocked" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>
@@ -2299,6 +2401,9 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
   var MAX_PLAYERS = 6;
   var MIN_PLAYERS = 2;
   var DEFAULT_TARGET = 201;
+  var MAX_ROUND_SCORE = 80;
+  var SAFE_DROP_POINTS = 20;
+  var REJOIN_SAFE_DROPS = 2;
 
   var AVATAR_GRADIENTS = [
     ["#ff4f9a", "#ff8a5c"],
@@ -2453,7 +2558,9 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
         var colorIndex = toWholeNumber(p.colorIndex);
         if (colorIndex === null || colorIndex < 0 || colorIndex > 59) colorIndex = index;
 
-        players.push({ id: id, name: name, colorIndex: colorIndex });
+        var adjust = Number(String(p.adjust == null ? 0 : p.adjust).replace(/[^0-9.-]/g, ""));
+        if (!isFinite(adjust)) adjust = 0;
+        players.push({ id: id, name: name, colorIndex: colorIndex, adjust: Math.round(adjust) });
       });
     }
     if (players.length > MAX_PLAYERS) players = players.slice(0, MAX_PLAYERS);
@@ -2559,9 +2666,21 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
    * Scoring logic
    * ------------------------------------------------------------------ */
 
+  function roundsSum(game, playerId) {
+    var total = 0;
+    game.rounds.forEach(function (round) {
+      var v = round.scores[playerId];
+      if (typeof v === "number" && isFinite(v)) total += v;
+    });
+    return total;
+  }
+
   function totals(game) {
     var map = {};
-    game.players.forEach(function (p) { map[p.id] = 0; });
+    game.players.forEach(function (p) {
+      var adjust = typeof p.adjust === "number" && isFinite(p.adjust) ? p.adjust : 0;
+      map[p.id] = adjust;
+    });
     game.rounds.forEach(function (round) {
       game.players.forEach(function (p) {
         var v = round.scores[p.id];
@@ -2569,6 +2688,34 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       });
     });
     return map;
+  }
+
+  function isOut(score, game) {
+    return score >= game.target;
+  }
+
+  function rejoinReference(game) {
+    var sum = totals(game);
+    var active = game.players
+      .map(function (p) { return sum[p.id] || 0; })
+      .filter(function (score) { return score < game.target; })
+      .sort(function (a, b) { return b - a; });
+    if (!active.length) return null;
+    return active.length > 1 ? active[1] : active[0];
+  }
+
+  function rejoinInfo(game, playerId) {
+    var sum = totals(game);
+    var score = sum[playerId] || 0;
+    if (!isOut(score, game)) return { out: false };
+
+    var ref = rejoinReference(game);
+    var need = SAFE_DROP_POINTS * REJOIN_SAFE_DROPS;
+    if (ref === null) return { out: true, eligible: false, reason: "no-room", need: need };
+    if (game.target - ref < need) {
+      return { out: true, eligible: false, reason: "no-room", need: need, reference: ref, room: game.target - ref };
+    }
+    return { out: true, eligible: true, reference: ref, score: ref + 1 };
   }
 
   function rankings(game) {
@@ -2628,6 +2775,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     roundTitle: $("roundTitle"),
     editFlag: $("editFlag"),
     scoreGrid: $("scoreGrid"),
+    scoreError: $("scoreError"),
     roundLocked: $("roundLocked"),
     saveRoundBtn: $("saveRoundBtn"),
     saveRoundLabel: $("saveRoundLabel"),
@@ -2876,6 +3024,16 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     els.chipRound.textContent = plural(rounds, "round");
   }
 
+  function rejoinButtonHTML(player, info) {
+    var eligible = !!(info && info.eligible);
+    var title = eligible
+      ? "Set " + player.name + "'s total to " + info.score + " and allow round entry again."
+      : "Re-join unlocks when the second-highest score is at least " + (SAFE_DROP_POINTS * REJOIN_SAFE_DROPS) +
+        " points below the target.";
+    return '<button class="rejoin-btn" type="button" data-rejoin-player="' + esc(player.id) + '"' +
+      (eligible ? "" : " disabled") + ' title="' + esc(title) + '">' + ICONS.play + "Re-join</button>";
+  }
+
   function renderPlayers() {
     var game = state.current;
     var players = game.players;
@@ -2902,13 +3060,19 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     els.playerList.innerHTML = players.map(function (p) {
       var wins = roundWins(game, p.id);
       var isNew = animatePlayerId === p.id;
-      return '<li class="player-row' + (isNew ? " enter" : "") + '">' +
+      var score = sum[p.id] || 0;
+      var out = isOut(score, game);
+      var info = out ? rejoinInfo(game, p.id) : null;
+      var sub = out
+        ? '<span class="player-sub player-sub--out">Target reached</span>' + rejoinButtonHTML(p, info)
+        : '<span class="player-sub">' + (wins > 0 ? plural(wins, "round win") : "No round wins yet") + "</span>";
+      return '<li class="player-row' + (isNew ? " enter" : "") + (out ? " is-out-row" : "") + '">' +
         avatarHTML(p) +
         '<span class="player-meta">' +
-          '<span class="player-name">' + esc(p.name) + "</span>" +
-          '<span class="player-sub">' + (wins > 0 ? plural(wins, "round win") : "No round wins yet") + "</span>" +
+          '<span class="player-name' + (out ? " is-struck" : "") + '">' + esc(p.name) + "</span>" +
+          sub +
         "</span>" +
-        '<span class="player-total">' + (sum[p.id] || 0) + "<span>PTS</span></span>" +
+        '<span class="player-total">' + score + "<span>PTS</span></span>" +
         '<button class="icon-btn" type="button" data-remove-player="' + esc(p.id) + '" aria-label="Remove ' + esc(p.name) + '" title="Remove player">' + ICONS.trash + "</button>" +
       "</li>";
     }).join("");
@@ -2924,6 +3088,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
 
     if (!isEditing && editingRound !== null) editingRound = null;
 
+    clearScoreError();
     els.roundLocked.hidden = !locked;
     els.scoreGrid.hidden = locked;
     els.roundCard.classList.toggle("is-editing", isEditing);
@@ -2949,8 +3114,21 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     }
 
     var source = isEditing ? game.rounds[editingRound].scores : draft;
+    var sum = totals(game);
 
     els.scoreGrid.innerHTML = players.map(function (p) {
+      var out = isOut(sum[p.id] || 0, game);
+      if (out) {
+        var info = rejoinInfo(game, p.id);
+        return '<div class="score-item score-item--out">' +
+          avatarHTML(p) +
+          '<span class="score-item-body">' +
+            '<span class="score-name is-struck">' + esc(p.name) + "</span>" +
+            '<span class="score-out-tag">' + ICONS.warning + "Target reached</span>" +
+            rejoinButtonHTML(p, info) +
+          "</span>" +
+        "</div>";
+      }
       var raw = source[p.id];
       var value = raw === undefined || raw === null || raw === "" ? "0" : String(raw);
       return '<label class="score-item">' +
@@ -2987,7 +3165,11 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     els.historyBody.innerHTML = game.rounds.map(function (round, index) {
       var cells = '<td class="round-cell">Round ' + (index + 1) + "</td>";
       game.players.forEach(function (p) {
-        var value = round.scores[p.id] || 0;
+        if (!Object.prototype.hasOwnProperty.call(round.scores, p.id)) {
+          cells += '<td class="score-cell--out" title="Out for this round">\u2014</td>';
+          return;
+        }
+        var value = round.scores[p.id];
         if (value === 0) {
           cells += '<td class="score-cell--win">0<span class="win-tag">' + ICONS.trophy + "Win</span></td>";
         } else {
@@ -3034,7 +3216,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
         '<span class="avatar" style="--g1:' + g[0] + ";--g2:" + g[1] + '" aria-hidden="true">' + esc(initials(p.name)) + "</span>" +
         '<span class="lb-main">' +
           '<span class="lb-top">' +
-            '<span class="lb-name">' + esc(p.name) + "</span>" +
+            '<span class="lb-name' + (over ? " is-struck" : "") + '">' + esc(p.name) + "</span>" +
             (leader ? ICONS.crown : "") +
             (over ? '<span class="over-tag">' + ICONS.warning + "Target</span>" : "") +
           "</span>" +
@@ -3106,7 +3288,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
           (over ? '<span class="tile-flag">' + ICONS.warning + "Target</span>" : "") +
         "</div>" +
         '<span class="tile-avatar">' + esc(initials(p.name)) + "</span>" +
-        '<span class="tile-name">' + esc(p.name) + "</span>" +
+        '<span class="tile-name' + (over ? " is-struck" : "") + '">' + esc(p.name) + "</span>" +
         '<span class="tile-score">' + p.score + "</span>" +
         '<span class="tile-drops">' + dropsText + "</span>" +
         '<span class="tile-bar"><span style="width:' + pct + '%"></span></span>' +
@@ -3262,7 +3444,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     while (used[colorIndex] && colorIndex < AVATAR_GRADIENTS.length) colorIndex += 1;
     if (colorIndex >= AVATAR_GRADIENTS.length) colorIndex = state.current.players.length % AVATAR_GRADIENTS.length;
 
-    var player = { id: uid(), name: name, colorIndex: colorIndex };
+    var player = { id: uid(), name: name, colorIndex: colorIndex, adjust: 0 };
     state.current.players.push(player);
     animatePlayerId = player.id;
     save();
@@ -3302,20 +3484,73 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     });
   }
 
+  function requestRejoin(playerId) {
+    var game = state.current;
+    var player = playerById(game, playerId);
+    if (!player) return;
+
+    var info = rejoinInfo(game, playerId);
+    if (!info.out) {
+      toast(player.name + " is still in the game.", "info");
+      return;
+    }
+    if (!info.eligible) {
+      var need = SAFE_DROP_POINTS * REJOIN_SAFE_DROPS;
+      toast("Re-join needs the second-highest score to be at least " + need +
+        " points below the " + game.target + " target.", "warn");
+      return;
+    }
+
+    confirmDialog({
+      title: "Re-join " + player.name + "?",
+      message: "<strong>" + esc(player.name) + "</strong> reached the " + game.target +
+        " target and is out of this game. Re-joining sets their total to <strong>" + info.score +
+        "</strong>, one point above the second-highest score of " + info.reference +
+        ", and lets them enter round scores again.",
+      confirmLabel: "Re-join",
+      onConfirm: function () {
+        player.adjust = info.score - roundsSum(game, playerId);
+        player.rejoinedAt = new Date().toISOString();
+        save();
+        renderAll();
+        toast(player.name + " re-joined at " + info.score + " points.", "ok");
+      }
+    });
+  }
+
   /* ------------------------------------------------------------------ *
    * Round actions
    * ------------------------------------------------------------------ */
 
   function readScoreInputs() {
-    var inputs = els.scoreGrid.querySelectorAll("[data-player-score]");
+    var game = state.current;
+    var isEditing = editingRound !== null && !!game.rounds[editingRound];
     var scores = {};
+    if (isEditing) {
+      var existing = game.rounds[editingRound].scores;
+      Object.keys(existing).forEach(function (id) { scores[id] = existing[id]; });
+    }
+    var inputs = els.scoreGrid.querySelectorAll("[data-player-score]");
     for (var i = 0; i < inputs.length; i++) {
       var input = inputs[i];
+      if (input.disabled) continue;
       var id = input.getAttribute("data-player-score");
       var digits = String(input.value).replace(/[^0-9]/g, "").slice(0, 4);
       scores[id] = digits === "" ? 0 : parseInt(digits, 10);
     }
     return scores;
+  }
+
+  function showScoreError(message) {
+    if (!els.scoreError) return;
+    els.scoreError.textContent = message;
+    els.scoreError.hidden = false;
+  }
+
+  function clearScoreError() {
+    if (!els.scoreError) return;
+    els.scoreError.textContent = "";
+    els.scoreError.hidden = true;
   }
 
   function saveRound() {
@@ -3329,6 +3564,31 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     var totalPlayers = Object.keys(scores).length;
     if (!totalPlayers) {
       toast("No scores to save yet.", "warn");
+      return;
+    }
+
+    var tooHigh = [];
+    var badInputs = [];
+    Object.keys(scores).forEach(function (id) {
+      if (scores[id] <= MAX_ROUND_SCORE) return;
+      var player = playerById(game, id);
+      if (player) tooHigh.push(player.name + " (" + scores[id] + ")");
+      var input = els.scoreGrid.querySelector('[data-player-score="' + id + '"]');
+      if (input) badInputs.push(input);
+    });
+    if (tooHigh.length) {
+      badInputs.forEach(function (input) {
+        input.classList.add("is-invalid");
+        input.setAttribute("aria-invalid", "true");
+        var item = input.closest(".score-item");
+        if (item) item.classList.add("has-error");
+      });
+      if (badInputs.length) {
+        try { badInputs[0].focus(); badInputs[0].select(); } catch (e) { /* ignore */ }
+      }
+      var message = "Maximum " + MAX_ROUND_SCORE + " points per player per round. Lower: " + tooHigh.join(", ") + ".";
+      showScoreError(message);
+      toast(message, "error");
       return;
     }
 
@@ -3352,6 +3612,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       toast("Round " + roundNumber + " saved.", "ok");
     }
 
+    clearScoreError();
     save();
     renderAll();
 
@@ -3658,7 +3919,7 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     rows.push(header);
     game.rounds.forEach(function (round, index) {
       rows.push([index + 1].concat(game.players.map(function (p) {
-        return round.scores[p.id] || 0;
+        return Object.prototype.hasOwnProperty.call(round.scores, p.id) ? round.scores[p.id] : "";
       })));
     });
     rows.push(["Final total"].concat(game.players.map(function (p) { return sum[p.id] || 0; })));
@@ -3698,7 +3959,8 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       var sum = totals(game);
       game.rounds.forEach(function (round, index) {
         game.players.forEach(function (p) {
-          rows.push(["Game #" + game.number, formatDate(game.completedAt), game.target, index + 1, p.name, round.scores[p.id] || 0]);
+          rows.push(["Game #" + game.number, formatDate(game.completedAt), game.target, index + 1, p.name,
+            Object.prototype.hasOwnProperty.call(round.scores, p.id) ? round.scores[p.id] : ""]);
         });
       });
       game.players.forEach(function (p) {
@@ -3746,7 +4008,11 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       game.rounds.forEach(function (round, index) {
         table += '<tr><td class="round-cell">Round ' + (index + 1) + "</td>";
         game.players.forEach(function (p) {
-          var value = round.scores[p.id] || 0;
+          if (!Object.prototype.hasOwnProperty.call(round.scores, p.id)) {
+            table += '<td class="score-cell--out" title="Out for this round">\u2014</td>';
+            return;
+          }
+          var value = round.scores[p.id];
           table += value === 0
             ? '<td class="score-cell--win">0<span class="win-tag">' + ICONS.trophy + "Win</span></td>"
             : "<td>" + value + "</td>";
@@ -3822,13 +4088,27 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     if (btn) requestRemovePlayer(btn.getAttribute("data-remove-player"));
   });
 
+  document.addEventListener("click", function (event) {
+    var rejoin = event.target.closest("[data-rejoin-player]");
+    if (!rejoin || rejoin.disabled) return;
+    requestRejoin(rejoin.getAttribute("data-rejoin-player"));
+  });
+
   els.scoreGrid.addEventListener("input", function (event) {
     var input = event.target.closest("[data-player-score]");
     if (!input) return;
     var cleaned = String(input.value).replace(/[^0-9]/g, "").slice(0, 4);
     if (cleaned !== input.value) input.value = cleaned;
+    var parsed = cleaned === "" ? 0 : parseInt(cleaned, 10);
+    var tooHigh = parsed > MAX_ROUND_SCORE;
+    input.classList.toggle("is-invalid", tooHigh);
+    if (tooHigh) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+    var item = input.closest(".score-item");
+    if (item) item.classList.toggle("has-error", tooHigh);
+    if (!tooHigh) clearScoreError();
     if (editingRound === null) {
-      draft[input.getAttribute("data-player-score")] = cleaned === "" ? 0 : parseInt(cleaned, 10);
+      draft[input.getAttribute("data-player-score")] = parsed;
     }
   });
 
