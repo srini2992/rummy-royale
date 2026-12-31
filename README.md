@@ -27,6 +27,12 @@ framework-free, offline-capable, and hosted with GitHub Pages.
 - **Multiple game archive** — finishing a game archives players, every round, final totals,
   rankings, target and completion date. View, resume, export or delete individual games.
 - **Safe resuming** — if an active game has data, it is archived before another game loads.
+- **Balance sheet** — a separate money ledger for the whole device. Type each player's net amount per
+  game (positive won, negative lost), record payments made outside the app, and see a running balance
+  per player. "Clear balances" records offsetting payments so every total returns to zero. The app never
+  moves money.
+- **Parallax ace card** — a large ace of spades sitting behind the page, tilted 20 degrees, drifting
+  gently as you scroll (still when the system asks for reduced motion).
 - **CSV export** for the current game and for all archived games.
 - **Local Storage persistence** with corruption recovery and a backup of unreadable data.
 - Responsive layout: two-column dashboard on desktop, single column with scrollable tables

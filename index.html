@@ -2086,9 +2086,337 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
   .scoreboard-actions .announce-btn { width: 36px; padding: 0; justify-content: center; }
 }
 
+
+/* ---------- Parallax ace card -------------------------------------------- */
+
+.bg-card-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-card {
+  position: absolute;
+  display: block;
+  will-change: transform;
+  transform: rotate(-20deg);
+}
+
+.bg-card--ace {
+  top: 20vh;
+  right: clamp(-120px, -6vw, -50px);
+  width: clamp(190px, 21vw, 300px);
+  opacity: 0.12;
+  filter: drop-shadow(0 30px 60px rgba(124, 92, 255, 0.35));
+}
+
+.bg-card--ace svg { width: 100%; height: auto; display: block; }
+
+.bg-card--small {
+  top: 74vh;
+  left: clamp(-70px, -3vw, -20px);
+  width: clamp(120px, 13vw, 180px);
+  opacity: 0.1;
+}
+
+.bg-card--small svg { width: 100%; height: auto; display: block; }
+
+@media (max-width: 760px) {
+  .bg-card--ace { width: clamp(150px, 42vw, 210px); top: 2vh; right: -110px; opacity: 0.09; }
+  .bg-card--small { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-card { transform: rotate(-20deg) !important; }
+}
+
+
+/* ---------- Balance sheet ------------------------------------------------ */
+
+.balances {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vh, 18px);
+  padding: clamp(14px, 2.4vw, 30px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(1000px 560px at 88% -12%, rgba(255, 79, 154, 0.24), transparent 62%),
+    radial-gradient(900px 520px at 0% 0%, rgba(124, 92, 255, 0.26), transparent 62%),
+    radial-gradient(1000px 700px at 50% 116%, rgba(47, 227, 196, 0.14), transparent 62%),
+    linear-gradient(180deg, #160827 0%, #100519 100%);
+}
+
+.balances[hidden] { display: none; }
+
+.balances-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding-bottom: 4px;
+}
+
+.balances-body {
+  display: grid;
+  gap: clamp(12px, 1.6vw, 18px);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  padding-bottom: 8px;
+}
+
+.balances-summary {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.balance-tile {
+  display: grid;
+  gap: 4px;
+  padding: 14px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 14px 34px -26px rgba(0, 0, 0, 0.9);
+}
+
+.balance-tile--owed { border-color: rgba(47, 227, 196, 0.44); background: linear-gradient(150deg, rgba(47, 227, 196, 0.18), rgba(47, 227, 196, 0.05)); }
+.balance-tile--owes { border-color: rgba(255, 93, 115, 0.44); background: linear-gradient(150deg, rgba(255, 93, 115, 0.18), rgba(255, 93, 115, 0.05)); }
+
+.balance-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.balance-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.balance-tile--owed .balance-value { color: #7df3dc; }
+.balance-tile--owes .balance-value { color: #ff9aa8; }
+
+.balance-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.balance-tile--owed .balance-tag { color: #63e0c6; }
+.balance-tile--owes .balance-tag { color: #ff8a99; }
+
+.ledger-card { display: grid; gap: 12px; }
+
+.ledger-title { font-size: 1.12rem; font-weight: 800; }
+
+.ledger-hint {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--muted-2);
+}
+
+.ledger-games { display: grid; gap: 12px; }
+
+.ledger-game {
+  display: grid;
+  gap: 9px;
+  padding: 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ledger-game-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ledger-game-title { font-weight: 800; font-size: 0.95rem; }
+
+.ledger-game-meta { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-2); }
+
+.ledger-rows { display: grid; gap: 6px; }
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 10px;
+}
+
+.ledger-row-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ledger-input {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 4, 18, 0.5);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.ledger-input:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+
+.ledger-input.has-error { border-color: rgba(255, 93, 115, 0.75); background: rgba(255, 93, 115, 0.12); }
+
+.ledger-empty {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  font-size: 0.8rem;
+  color: var(--muted-2);
+  text-align: center;
+}
+
+.settle-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.settle-field { display: grid; gap: 4px; }
+
+.settle-field > span {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.settle-field select,
+.settle-field input {
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 4, 18, 0.5);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.settle-field select option { background: #180a29; color: #fff; }
+
+.settle-field input:focus-visible,
+.settle-field select:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+
+.settle-field--note { grid-column: 1 / -1; }
+
+.settle-submit { grid-column: 1 / -1; justify-content: center; }
+
+.ledger-error {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #ff9aa8;
+}
+
+.settle-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+
+.settle-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.settle-text { font-size: 0.82rem; font-weight: 600; }
+.settle-text b { font-weight: 800; }
+.settle-note { display: block; font-size: 0.68rem; color: var(--muted-2); font-weight: 600; }
+
+.settle-remove {
+  display: grid;
+  place-items: center;
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: var(--muted-2);
+}
+
+.settle-remove svg { width: 13px; height: 13px; }
+
+.settle-remove:hover { background: rgba(255, 93, 115, 0.16); border-color: rgba(255, 93, 115, 0.4); color: #ff9aa8; }
+
+@media (max-width: 900px) {
+  .balances-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .balances-head { flex-direction: column; align-items: stretch; }
+  .balances-head .scoreboard-actions { justify-content: flex-end; }
+  .settle-form { grid-template-columns: minmax(0, 1fr); }
+  .ledger-row { grid-template-columns: minmax(0, 1fr) 84px; }
+}
+
 </style>
 </head>
 <body>
+<div class="bg-card-layer" aria-hidden="true">
+  <span class="bg-card bg-card--ace">
+    <svg viewBox="0 0 240 336" focusable="false" aria-hidden="true">
+      <rect x="5" y="5" width="230" height="326" rx="22" fill="#f8f3ff" fill-opacity="0.75" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2"/>
+      <g fill="#1a0f2e">
+        <text x="24" y="58" font-family="'Plus Jakarta Sans',system-ui,sans-serif" font-size="38" font-weight="800">A</text>
+        <g transform="translate(120 170) scale(5.4) translate(-12 -12)">
+          <path d="M12 2C12 2 4 9 4 14a5 5 0 0 0 7.5 4.3c-.5 2.2-1.6 3.4-2.5 4.2h6c-.9-.8-2-2-2.5-4.2A5 5 0 0 0 20 14c0-5-8-12-8-12z"/>
+        </g>
+        <g transform="translate(216 294) rotate(180)">
+          <text x="0" y="0" font-family="'Plus Jakarta Sans',system-ui,sans-serif" font-size="38" font-weight="800">A</text>
+        </g>
+      </g>
+    </svg>
+  </span>
+  <span class="bg-card bg-card--small">
+    <svg viewBox="0 0 240 336" focusable="false" aria-hidden="true">
+      <rect x="5" y="5" width="230" height="326" rx="22" fill="#fff5f8" fill-opacity="0.75" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2"/>
+      <g fill="#c3123f">
+        <text x="24" y="58" font-family="'Plus Jakarta Sans',system-ui,sans-serif" font-size="38" font-weight="800">A</text>
+        <g transform="translate(120 170) scale(5.2) translate(-12 -12)">
+          <path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/>
+        </g>
+        <g transform="translate(216 294) rotate(180)">
+          <text x="0" y="0" font-family="'Plus Jakarta Sans',system-ui,sans-serif" font-size="38" font-weight="800">A</text>
+        </g>
+      </g>
+    </svg>
+  </span>
+</div>
+
 <div class="shell">
 
   <header class="topbar">
@@ -2123,6 +2451,10 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
         <button class="btn btn-primary" id="heroAddPlayers" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           Add players
+        </button>
+        <button class="btn btn-ghost" id="openBalances" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h17v10a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 8.5V6a2 2 0 0 1 2-2h9.5"/><path d="M16.5 14h3"/></svg>
+          Balance sheet
         </button>
         <button class="btn btn-ghost" id="heroRules" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M8 7.5h7M8 11h5"/></svg>
@@ -2432,6 +2764,74 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
   <p class="scoreboard-legend" id="scoreboardLegend">Lowest total leads. A safe drop costs 20 points &mdash; the count shows how many drops still fit before the target.</p>
 </div>
 
+<!-- Balance sheet -->
+<div class="balances" id="balances" hidden aria-label="Balance sheet">
+  <div class="balances-head">
+    <div>
+      <p class="eyebrow">Money ledger</p>
+      <h2 class="scoreboard-title">Balance sheet</h2>
+      <p class="scoreboard-meta" id="balancesMeta">No games to settle yet</p>
+    </div>
+    <div class="scoreboard-actions">
+      <button class="btn btn-ghost btn-sm" id="clearBalancesBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+        Clear balances
+      </button>
+      <button class="btn btn-ghost btn-sm" id="closeBalances" type="button">
+        Close
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="balances-body">
+    <section class="balances-summary" id="balancesSummary" aria-label="Current balances"></section>
+
+    <section class="card ledger-card" aria-labelledby="ledgerGamesTitle">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Per game</p>
+          <h3 class="ledger-title" id="ledgerGamesTitle">Who won what</h3>
+        </div>
+      </div>
+      <p class="ledger-hint">Type each player's net amount for a game. Positive means they won, negative means they lost. Leave a field empty for zero. Nothing is paid inside this app.</p>
+      <div class="ledger-games" id="ledgerGames"></div>
+    </section>
+
+    <section class="card ledger-card" aria-labelledby="settlementsTitle">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Paid outside the app</p>
+          <h3 class="ledger-title" id="settlementsTitle">Settlements</h3>
+        </div>
+      </div>
+      <form class="settle-form" id="settleForm" autocomplete="off">
+        <label class="settle-field">
+          <span>From</span>
+          <select id="settleFrom"></select>
+        </label>
+        <label class="settle-field">
+          <span>To</span>
+          <select id="settleTo"></select>
+        </label>
+        <label class="settle-field">
+          <span>Amount</span>
+          <input id="settleAmount" type="number" inputmode="decimal" step="0.01" placeholder="0" min="0" />
+        </label>
+        <label class="settle-field settle-field--note">
+          <span>Note (optional)</span>
+          <input id="settleNote" type="text" maxlength="40" placeholder="Cash, UPI, bank transfer" />
+        </label>
+        <button class="btn btn-primary settle-submit" id="settleSubmit" type="submit">Record payment</button>
+      </form>
+      <p class="ledger-error" id="settleError" hidden></p>
+      <ul class="settle-list" id="settleList"></ul>
+    </section>
+  </div>
+
+  <p class="scoreboard-legend">Balances are a running total of the game amounts you enter plus the payments you record. This page only keeps track of money — it never moves any.</p>
+</div>
+
 <!-- Modal -->
 <div class="modal-root" id="modalRoot" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -2595,7 +2995,8 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       version: 1,
       nextGameNumber: 2,
       current: defaultGame(1),
-      history: []
+      history: [],
+      ledger: { games: {}, settlements: [] }
     };
   }
 
@@ -2706,7 +3107,8 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
         version: 1,
         nextGameNumber: Math.max(maxNumber + 1, next, 1),
         current: current || defaultGame(maxNumber + 1),
-        history: history
+        history: history,
+        ledger: normalizeLedger(parsed.ledger)
       };
 
       if (!result.current.players.length && !result.current.rounds.length) {
@@ -2858,6 +3260,20 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     leaderboard: $("leaderboard"),
     leaderboardEmpty: $("leaderboardEmpty"),
     openScoreboard: $("openScoreboard"),
+    openBalances: $("openBalances"),
+    balances: $("balances"),
+    balancesMeta: $("balancesMeta"),
+    balancesSummary: $("balancesSummary"),
+    ledgerGames: $("ledgerGames"),
+    closeBalances: $("closeBalances"),
+    clearBalancesBtn: $("clearBalancesBtn"),
+    settleForm: $("settleForm"),
+    settleFrom: $("settleFrom"),
+    settleTo: $("settleTo"),
+    settleAmount: $("settleAmount"),
+    settleNote: $("settleNote"),
+    settleError: $("settleError"),
+    settleList: $("settleList"),
     scoreboard: $("scoreboard"),
     scoreboardTitle: $("scoreboardTitle"),
     scoreboardMeta: $("scoreboardMeta"),
@@ -3661,6 +4077,359 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     }).join("");
   }
 
+  /* ------------------------------------------------------------------ *
+   * Balance sheet (manual money ledger, nothing is paid in the app)
+   * ------------------------------------------------------------------ */
+
+  function round2(n) {
+    return Math.round(n * 100) / 100;
+  }
+
+  function nameKey(name) {
+    return String(name == null ? "" : name).trim().toLowerCase();
+  }
+
+  function normalizeLedger(raw) {
+    var out = { games: {}, settlements: [] };
+    if (!raw || typeof raw !== "object") return out;
+
+    if (raw.games && typeof raw.games === "object" && !Array.isArray(raw.games)) {
+      Object.keys(raw.games).forEach(function (gameId) {
+        var entry = raw.games[gameId];
+        if (!entry || typeof entry !== "object") return;
+        var amounts = {};
+        if (entry.amounts && typeof entry.amounts === "object") {
+          Object.keys(entry.amounts).forEach(function (playerId) {
+            var value = Number(entry.amounts[playerId]);
+            if (!isFinite(value) || value === 0 || Math.abs(value) > 1000000000) return;
+            amounts[playerId] = round2(value);
+          });
+        }
+        out.games[gameId] = {
+          amounts: amounts,
+          updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : null
+        };
+      });
+    }
+
+    if (Array.isArray(raw.settlements)) {
+      raw.settlements.forEach(function (item) {
+        if (!item || typeof item !== "object") return;
+        var from = String(item.from == null ? "" : item.from).trim().slice(0, 18);
+        var to = String(item.to == null ? "" : item.to).trim().slice(0, 18);
+        var amount = Number(item.amount);
+        if (!from || !to || nameKey(from) === nameKey(to)) return;
+        if (!isFinite(amount) || amount <= 0 || amount > 1000000000) return;
+        out.settlements.push({
+          id: typeof item.id === "string" && item.id ? item.id : uid(),
+          at: typeof item.at === "string" ? item.at : new Date().toISOString(),
+          from: from,
+          to: to,
+          amount: round2(amount),
+          note: typeof item.note === "string" ? item.note.slice(0, 40) : ""
+        });
+      });
+    }
+    return out;
+  }
+
+  function ledger() {
+    if (!state.ledger || typeof state.ledger !== "object") {
+      state.ledger = { games: {}, settlements: [] };
+    }
+    if (!state.ledger.games || typeof state.ledger.games !== "object") state.ledger.games = {};
+    if (!Array.isArray(state.ledger.settlements)) state.ledger.settlements = [];
+    return state.ledger;
+  }
+
+  function ledgerGames() {
+    var games = [];
+    if (state.current && state.current.players.length) games.push(state.current);
+    state.history.forEach(function (game) {
+      if (game && game.players.length) games.push(game);
+    });
+    return games;
+  }
+
+  function gameLedgerEntry(gameId, create) {
+    var data = ledger();
+    var entry = data.games[gameId];
+    if (!entry || typeof entry !== "object") {
+      if (!create) return null;
+      entry = { amounts: {}, updatedAt: null };
+      data.games[gameId] = entry;
+    }
+    if (!entry.amounts || typeof entry.amounts !== "object") entry.amounts = {};
+    return entry;
+  }
+
+  function computeBalances() {
+    var people = {};
+    function touch(name) {
+      var key = nameKey(name);
+      if (!people[key]) {
+        people[key] = { key: key, name: String(name).trim(), gameTotal: 0, settleTotal: 0, total: 0 };
+      }
+      return people[key];
+    }
+
+    var data = ledger();
+    ledgerGames().forEach(function (game) {
+      var entry = data.games[game.id];
+      if (!entry || !entry.amounts) return;
+      game.players.forEach(function (player) {
+        var value = entry.amounts[player.id];
+        if (typeof value !== "number" || !isFinite(value) || value === 0) return;
+        var person = touch(player.name);
+        person.gameTotal = round2(person.gameTotal + value);
+      });
+    });
+
+    data.settlements.forEach(function (item) {
+      touch(item.from).settleTotal = round2(touch(item.from).settleTotal + item.amount);
+      touch(item.to).settleTotal = round2(touch(item.to).settleTotal - item.amount);
+    });
+
+    var list = Object.keys(people).map(function (key) {
+      people[key].total = round2(people[key].gameTotal + people[key].settleTotal);
+      return people[key];
+    });
+    list.sort(function (a, b) {
+      if (b.total !== a.total) return b.total - a.total;
+      return a.name.localeCompare(b.name);
+    });
+    return list;
+  }
+
+  function money(n) {
+    var value = round2(Math.abs(n));
+    var text = value.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+    var parts = text.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (n < 0 ? "\u2212" : "") + parts.join(".");
+  }
+
+  function signedMoney(n) {
+    if (round2(n) === 0) return "0";
+    return (n > 0 ? "+" : "") + money(n);
+  }
+
+  function balanceSummaryHTML(list) {
+    if (!list.length) {
+      return '<p class="ledger-empty">No player amounts yet. Add players and type what each one won or lost in the games below.</p>';
+    }
+    return list.map(function (p) {
+      var state_ = p.total > 0 ? "owed" : p.total < 0 ? "owes" : "even";
+      var tag = state_ === "owed" ? "Is owed" : state_ === "owes" ? "Owes" : "All settled";
+      return '<div class="balance-tile balance-tile--' + state_ + '">' +
+        '<span class="balance-name">' + esc(p.name) + "</span>" +
+        '<span class="balance-value">' + signedMoney(p.total) + "</span>" +
+        '<span class="balance-tag">' + tag + "</span>" +
+      "</div>";
+    }).join("");
+  }
+
+  function ledgerGameHTML(game, index) {
+    var entry = gameLedgerEntry(game.id, false);
+    var amounts = entry ? entry.amounts : {};
+    var rows = game.players.map(function (player) {
+      var value = amounts[player.id];
+      var text = typeof value === "number" && value !== 0 ? String(value) : "";
+      return '<label class="ledger-row">' +
+        '<span class="ledger-row-name">' + esc(player.name) + "</span>" +
+        '<input class="ledger-input" type="text" inputmode="decimal" autocomplete="off" ' +
+          'data-ledger-game="' + esc(game.id) + '" data-ledger-player="' + esc(player.id) + '" ' +
+          'aria-label="Amount for ' + esc(player.name) + ' in game ' + game.number + '" ' +
+          'placeholder="0" value="' + esc(text) + '" />' +
+      "</label>";
+    }).join("");
+
+    var meta = game.completedAt
+      ? "Finished " + esc(formatDate(game.completedAt))
+      : "In progress";
+    var idSuffix = "ledger-game-" + index;
+
+    return '<div class="ledger-game">' +
+      '<div class="ledger-game-head">' +
+        '<span class="ledger-game-title" id="' + idSuffix + '">Game #' + game.number + "</span>" +
+        '<span class="ledger-game-meta">' + meta + " \u00b7 target " + game.target + "</span>" +
+      "</div>" +
+      '<div class="ledger-rows">' + rows + "</div>" +
+    "</div>";
+  }
+
+  function settlementHTML(item) {
+    return '<li class="settle-item">' +
+      '<span class="settle-text"><b>' + esc(item.from) + "</b> paid <b>" + esc(item.to) + "</b> " +
+        money(item.amount) + (item.note ? '<span class="settle-note">' + esc(item.note) + "</span>" : "") +
+      "</span>" +
+      '<button class="settle-remove" type="button" data-settle-remove="' + esc(item.id) + '" ' +
+        'aria-label="Remove the payment from ' + esc(item.from) + " to " + esc(item.to) + '" title="Remove payment">' +
+        ICONS.trash +
+      "</button>" +
+    "</li>";
+  }
+
+  function fillSettleOptions(people) {
+    var previousFrom = els.settleFrom.value;
+    var previousTo = els.settleTo.value;
+    var options = people.map(function (p) {
+      return '<option value="' + esc(p.name) + '">' + esc(p.name) + "</option>";
+    }).join("");
+    els.settleFrom.innerHTML = options;
+    els.settleTo.innerHTML = options;
+    if (previousFrom) els.settleFrom.value = previousFrom;
+    if (previousTo) els.settleTo.value = previousTo;
+    if (els.settleTo.value === els.settleFrom.value && people.length > 1) {
+      els.settleTo.selectedIndex = (els.settleFrom.selectedIndex + 1) % people.length;
+    }
+  }
+
+  function renderBalances() {
+    if (!els.balances || els.balances.hidden) return;
+
+    var people = computeBalances();
+    var games = ledgerGames();
+    var settlements = ledger().settlements;
+
+    els.balancesMeta.textContent = games.length
+      ? plural(games.length, "game") + " \u00b7 " + plural(people.length, "player") + " \u00b7 " +
+        plural(settlements.length, "payment")
+      : "No games yet \u2014 add players to start a ledger";
+
+    els.balancesSummary.innerHTML = balanceSummaryHTML(people);
+
+    els.ledgerGames.innerHTML = games.length
+      ? games.map(ledgerGameHTML).join("")
+      : '<p class="ledger-empty">Start a game and its players will appear here, ready for amounts.</p>';
+
+    fillSettleOptions(people);
+    els.settleList.innerHTML = settlements.length
+      ? settlements.slice().reverse().map(settlementHTML).join("")
+      : '<li class="ledger-empty">No payments recorded. Record one when someone pays outside the app.</li>';
+    els.clearBalancesBtn.disabled = !people.some(function (p) { return round2(p.total) !== 0; });
+  }
+
+  function setGameAmount(gameId, playerId, rawValue, input) {
+    var text = String(rawValue == null ? "" : rawValue).trim();
+    var entry = gameLedgerEntry(gameId, true);
+
+    if (!text) {
+      delete entry.amounts[playerId];
+      entry.updatedAt = new Date().toISOString();
+      if (input) input.classList.remove("has-error");
+      save();
+      renderBalances();
+      return;
+    }
+
+    var value = Number(text.replace(/,/g, ""));
+    if (!isFinite(value) || Math.abs(value) > 1000000000) {
+      if (input) input.classList.add("has-error");
+      toast("Enter a number for the game amount, or leave it empty.", "warn");
+      return;
+    }
+
+    value = round2(value);
+    if (value === 0) delete entry.amounts[playerId];
+    else entry.amounts[playerId] = value;
+    entry.updatedAt = new Date().toISOString();
+    if (input) input.classList.remove("has-error");
+    save();
+    renderBalances();
+  }
+
+  function addSettlement(from, to, amount, note) {
+    var data = ledger();
+    data.settlements.push({
+      id: uid(),
+      at: new Date().toISOString(),
+      from: from,
+      to: to,
+      amount: round2(amount),
+      note: String(note || "").trim().slice(0, 40)
+    });
+    save();
+    renderBalances();
+  }
+
+  function removeSettlement(id) {
+    var data = ledger();
+    var before = data.settlements.length;
+    data.settlements = data.settlements.filter(function (item) { return item.id !== id; });
+    if (data.settlements.length === before) return;
+    save();
+    renderBalances();
+    toast("Payment removed.", "ok");
+  }
+
+  function requestClearBalances() {
+    var people = computeBalances();
+    var open = people.filter(function (p) { return round2(p.total) !== 0; });
+    if (!open.length) {
+      toast("Every balance is already settled.", "info");
+      return;
+    }
+    var count = open.length;
+    confirmDialog({
+      title: "Clear all balances?",
+      sub: "Settles everyone to zero",
+      message: "This records payments between the " + count + " " + (count === 1 ? "player" : "players") +
+        " with an open balance so every total becomes zero. The game amounts and the payment history stay in the ledger, and nothing is paid in this app.",
+      confirmLabel: "Clear balances",
+      onConfirm: clearBalances
+    });
+  }
+
+  function clearBalances() {
+    var people = computeBalances();
+    var debtors = people.filter(function (p) { return round2(p.total) < 0; })
+      .map(function (p) { return { name: p.name, left: round2(-p.total) }; });
+    var creditors = people.filter(function (p) { return round2(p.total) > 0; })
+      .map(function (p) { return { name: p.name, left: round2(p.total) }; });
+
+    if (!debtors.length && !creditors.length) {
+      toast("Every balance is already settled.", "info");
+      return;
+    }
+
+    var created = 0;
+    debtors.forEach(function (debtor) {
+      creditors.forEach(function (creditor) {
+        if (debtor.left <= 0 || creditor.left <= 0) return;
+        var amount = round2(Math.min(debtor.left, creditor.left));
+        if (amount <= 0) return;
+        addSettlement(debtor.name, creditor.name, amount, "Balance cleared");
+        debtor.left = round2(debtor.left - amount);
+        creditor.left = round2(creditor.left - amount);
+        created += 1;
+      });
+    });
+
+    if (!created) {
+      toast("Nothing to clear.", "info");
+      return;
+    }
+    save();
+    renderBalances();
+    toast("Balances cleared. " + plural(created, "payment") + " recorded.", "ok");
+  }
+
+  function openBalances() {
+    if (!els.balances) return;
+    els.balances.hidden = false;
+    document.body.style.overflow = "hidden";
+    renderBalances();
+    try { els.closeBalances.focus(); } catch (e) { /* ignore */ }
+  }
+
+  function closeBalances() {
+    if (!els.balances || els.balances.hidden) return;
+    els.balances.hidden = true;
+    if (els.modalRoot.hidden && els.scoreboard.hidden) document.body.style.overflow = "";
+    try { els.openBalances.focus(); } catch (e) { /* ignore */ }
+  }
+
   function renderAll() {
     renderHeader();
     renderPlayers();
@@ -4067,6 +4836,9 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
       danger: true,
       onConfirm: function () {
         state.history = state.history.filter(function (g) { return g.id !== gameId; });
+        // The game's money entry goes with it, so the balance sheet never shows a ghost game.
+        var data = ledger();
+        if (data.games[gameId]) delete data.games[gameId];
         save();
         renderArchives();
         toast("Game #" + game.number + " deleted from the archive.", "info");
@@ -4411,6 +5183,60 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
   }
   if (els.announceScores) els.announceScores.addEventListener("click", announceScores);
   if (els.announceScoresCard) els.announceScoresCard.addEventListener("click", announceScores);
+  if (els.openBalances) els.openBalances.addEventListener("click", openBalances);
+  if (els.closeBalances) els.closeBalances.addEventListener("click", closeBalances);
+  if (els.clearBalancesBtn) els.clearBalancesBtn.addEventListener("click", requestClearBalances);
+
+  if (els.ledgerGames) {
+    els.ledgerGames.addEventListener("change", function (event) {
+      var input = event.target.closest("[data-ledger-game]");
+      if (!input) return;
+      setGameAmount(input.getAttribute("data-ledger-game"), input.getAttribute("data-ledger-player"), input.value, input);
+    });
+  }
+
+  if (els.settleForm) {
+    els.settleForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var from = els.settleFrom.value;
+      var to = els.settleTo.value;
+      var amount = Number(els.settleAmount.value);
+      els.settleError.hidden = true;
+
+      if (!from || !to) {
+        els.settleError.textContent = "Add players before recording a payment.";
+        els.settleError.hidden = false;
+        return;
+      }
+      if (nameKey(from) === nameKey(to)) {
+        els.settleError.textContent = "A player cannot pay themselves. Pick two different players.";
+        els.settleError.hidden = false;
+        return;
+      }
+      if (!isFinite(amount) || amount <= 0) {
+        els.settleError.textContent = "Enter an amount greater than zero.";
+        els.settleError.hidden = false;
+        return;
+      }
+
+      addSettlement(from, to, amount, els.settleNote.value);
+      els.settleForm.reset();
+      toast("Payment recorded.", "ok");
+    });
+  }
+
+  if (els.settleList) {
+    els.settleList.addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-settle-remove]");
+      if (btn) removeSettlement(btn.getAttribute("data-settle-remove"));
+    });
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && els.balances && !els.balances.hidden && els.modalRoot.hidden) {
+      closeBalances();
+    }
+  });
   window.addEventListener("beforeunload", function () {
     if (speech.supported) {
       try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
@@ -4443,10 +5269,44 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
   });
 
   /* ------------------------------------------------------------------ *
+   * Background parallax ace card
+   * ------------------------------------------------------------------ */
+
+  function initParallax() {
+    var cards = Array.prototype.slice.call(document.querySelectorAll(".bg-card"));
+    if (!cards.length) return;
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+
+    var ticking = false;
+
+    function update() {
+      ticking = false;
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      cards.forEach(function (card, index) {
+        var depth = index === 0 ? 0.14 : 0.24;
+        card.style.transform = "translate3d(0," + Math.round(y * depth) + "px,0) rotate(-20deg)";
+      });
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    update();
+  }
+
+  /* ------------------------------------------------------------------ *
    * Boot
    * ------------------------------------------------------------------ */
 
   renderAll();
+  initParallax();
 
   if (!state.current.players.length && !state.history.length) {
     setTimeout(function () {
@@ -4468,7 +5328,9 @@ table { border-collapse: collapse; width: 100%; min-width: 100%; }
     getState: function () { return clone(state); },
     announceText: announceText,
     totals: function () { return totals(state.current); },
-    rankings: function () { return rankings(state.current); }
+    rankings: function () { return rankings(state.current); },
+    balances: computeBalances,
+    ledgerGames: ledgerGames
   };
 })();
 
